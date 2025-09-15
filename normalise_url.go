@@ -24,6 +24,7 @@ func normalizeURL(rawURL string) (string, error) {
 	u.Path = strings.TrimRight(strings.TrimPrefix(u.Path, "/"), "/")
 
 	pURL := fmt.Sprintf("%s/%s", u.Host, u.Path)
+
 	return pURL, nil
 }
 
