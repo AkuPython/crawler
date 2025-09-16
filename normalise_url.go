@@ -3,7 +3,9 @@ package main
 import (
 	"fmt"
 	"github.com/PuerkitoBio/goquery"
+	"io"
 	"log"
+	"net/http"
 	"net/url"
 	"strings"
 )
@@ -26,6 +28,34 @@ func normalizeURL(rawURL string) (string, error) {
 	pURL := fmt.Sprintf("%s/%s", u.Host, u.Path)
 
 	return pURL, nil
+}
+
+func getHTML(rawURL string) (string, error) {
+	fmt.Println("Getting page:", rawURL)
+	req, err := http.NewRequest("GET", rawURL, nil)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("User-Agent", "BootCrawler/1.0")
+	client := &http.Client{}
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode > 399 {
+		return "", fmt.Errorf("Error: Status %d", resp.StatusCode)
+	}
+	if !strings.Contains(strings.ToLower(resp.Header.Get("content-type")), "text/html") {
+		// fmt.Printf("CONTENT-TYPE: %s\n", resp.Header.Get("content-type"))
+		return "", fmt.Errorf("Error: Not a html page")
+	}
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return "", err
+	}
+	return string(body), nil
+
 }
 
 func getH1FromHTML(html string) string {
