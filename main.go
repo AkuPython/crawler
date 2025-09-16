@@ -54,7 +54,12 @@ func main() {
 	conf.wg.Add(1)
 	conf.crawlPage(conf.baseURL.String())
 	conf.wg.Wait()
-	for n, p := range pages {
-		fmt.Println(n, p.url, p.h1)
+	// for n, p := range pages {
+	// 	fmt.Println(n, p.url, p.h1)
+	// }
+
+	err = writeCSVReport(conf.pages, "report.csv")
+	if err != nil {
+		fmt.Printf("Error writing csv: %v", err)
 	}
 }

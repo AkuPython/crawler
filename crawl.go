@@ -34,11 +34,13 @@ func (cfg *config) crawlPage(rawCurrentURL string) {
 
 	page, err := getHTML(fmt.Sprintf("%s://%s", cfg.baseURL.Scheme, nCurrentURL))
 	if err != nil {
-		fmt.Printf("ERROR - failed to getHTML: %s\n%s\n", fmt.Sprintf("%s://%s", cfg.baseURL.Scheme, nCurrentURL), err)
+		fmt.Printf("ERROR - failed to getHTML: %s\n\t%s\n", fmt.Sprintf("%s://%s", cfg.baseURL.Scheme, nCurrentURL), err)
+		cfg.setPageData(nCurrentURL, PageData{url: nCurrentURL, h1: fmt.Sprintf("%v", err)})
 		return
 	}
 
 	pageData, err := extractPageData(page, cfg.baseURL)
+	pageData.url = nCurrentURL
 
 	if err != nil {
 		fmt.Printf("ERROR - failed to extractPageData: %s\n%s\n", cfg.baseURL, err)

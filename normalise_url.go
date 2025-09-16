@@ -2,12 +2,13 @@ package main
 
 import (
 	"fmt"
-	"github.com/PuerkitoBio/goquery"
 	"io"
 	"log"
 	"net/http"
 	"net/url"
 	"strings"
+
+	"github.com/PuerkitoBio/goquery"
 )
 
 type PageData struct {
@@ -44,11 +45,11 @@ func getHTML(rawURL string) (string, error) {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode > 399 {
-		return "", fmt.Errorf("Error: Status %d", resp.StatusCode)
+		return "", fmt.Errorf("crawl error: %d - %s", resp.StatusCode, resp.Status)
 	}
 	if !strings.Contains(strings.ToLower(resp.Header.Get("content-type")), "text/html") {
 		// fmt.Printf("CONTENT-TYPE: %s\n", resp.Header.Get("content-type"))
-		return "", fmt.Errorf("Error: Not a html page")
+		return "", fmt.Errorf("error: not a html page")
 	}
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
@@ -63,6 +64,7 @@ func getH1FromHTML(html string) string {
 	if err != nil {
 		log.Fatal(err)
 	}
+	fmt.Println(doc.Find("h1").Text())
 	return doc.Find("h1").First().Text()
 }
 
@@ -71,7 +73,7 @@ func getFirstParagraphFromHTML(html string) string {
 	if err != nil {
 		log.Fatal(err)
 	}
-	m := doc.Find("main p").Text()
+	m := doc.Find("main p").First().Text()
 	if len(m) > 0 {
 		return m
 	}
@@ -87,7 +89,7 @@ func getURLsFromHTML(htmlBody string, baseURL *url.URL) ([]string, error) {
 	doc.Find("a[href]").Each(func(i int, s *goquery.Selection) {
 		rs, _ := s.Attr("href")
 		if strings.HasPrefix(rs, "/") || rs == "" {
-			rs = fmt.Sprintf("%s", baseURL.JoinPath(rs))
+			rs = baseURL.JoinPath(rs).String()
 		}
 		rawURLs = append(rawURLs, rs)
 	})
@@ -103,7 +105,7 @@ func getImagesFromHTML(htmlBody string, baseURL *url.URL) ([]string, error) {
 	doc.Find("img[src]").Each(func(i int, s *goquery.Selection) {
 		rs, _ := s.Attr("src")
 		if strings.HasPrefix(rs, "/") || rs == "" {
-			rs = fmt.Sprintf("%s", baseURL.JoinPath(rs))
+			rs = baseURL.JoinPath(rs).String()
 		}
 		rawURLs = append(rawURLs, rs)
 	})
@@ -111,7 +113,7 @@ func getImagesFromHTML(htmlBody string, baseURL *url.URL) ([]string, error) {
 }
 
 func extractPageData(htmlBody string, baseUrl *url.URL) (PageData, error) {
-	uRL := fmt.Sprintf("%s", baseUrl)
+	bURL := baseUrl.String()
 	h1 := getH1FromHTML(htmlBody)
 	firstPara := getFirstParagraphFromHTML(htmlBody)
 	outLinks, err := getURLsFromHTML(htmlBody, baseUrl)
@@ -123,7 +125,7 @@ func extractPageData(htmlBody string, baseUrl *url.URL) (PageData, error) {
 		return PageData{}, err
 	}
 	return PageData{
-		url:            uRL,
+		url: 			bURL,
 		h1:             h1,
 		firstParagraph: firstPara,
 		outgoingLinks:  outLinks,
